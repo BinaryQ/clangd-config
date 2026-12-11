@@ -1,0 +1,82 @@
+# ============================================================
+# .clang-tidy — C++11 项目配置
+# 放置位置：项目根目录
+# 配合 clangd 使用时，clangd 启动参数中需包含 --clang-tidy
+# ============================================================
+
+# 不向上级目录继承配置，以本文件为准。
+InheritParentConfig: false
+
+# 只对项目自身的头文件产生诊断，避免第三方头文件噪音。
+# HeaderFilterRegex: '^/home/binaryz/app/211/(module|local_install|3rd)/.*'
+HeaderFilterRegex: '^/home/binaryz/app/211/(module)/.*'
+
+# 跳过系统头文件，提升速度，也避免 libstdc++/libc 实现细节的无关警告。
+SystemHeaders: false
+
+# ------------------------------------------------------------------
+# Checks 说明（注意：以下注释必须放在 Checks 块之外，
+# 因为 YAML 折叠块 ">" 内部的 "#" 会被当作内容而非注释）
+#
+# 起始的 "-*" 关闭全部默认检查，随后逐个家族打开，
+# 最后用 "-检查名" 关掉少数在 C++11 下不适用或噪音过大的项。
+#
+#   bugprone-*    查找常见易错写法：use-after-move、悬垂引用、
+#                 可疑的 memset/sizeof 用法、无限循环、有符号字符误用等。
+#                 绝大多数不依赖语言标准版本，C++11 下可直接启用。
+#
+#   clang-analyzer-*  Clang 静态分析器的路径敏感检查：空指针解引用、
+#                 内存泄漏、死存储等，与标准版本基本无关，建议保留。
+#
+#   performance-* 发现不必要的运行时开销：对 const 值做移动、
+#                 循环中的隐式转换、低效的 STL 算法使用等，不依赖标准版本。
+#
+#   misc-*        杂项但通常有价值的检查：头文件中的定义、
+#                 冗余表达式、文件作用域符号未放入匿名命名空间等。
+#
+#   modernize-*   引导使用 C++11 及之后的标准特性：use-nullptr（NULL/0 → nullptr）、
+#                 use-override（虚函数重写加 override）、use-auto、
+#                 use-equals-default、use-noexcept 等。
+#                 其中混有少量 C++14/17 检查，下面会在 Remove 中排除。
+#
+#   readability-* 提升代码清晰度与可维护性：括号位置、标识符命名、
+#                 冗余控制流等。范围很广，下面会移除噪音较大的个别项。
+#
+# 从 modernize-* 中移除的 C++14/17 检查（C++11 下不适用或产生误报）：
+#   -modernize-use-trailing-return-type  尾随返回类型纯属风格偏好，多数团队认为降低可读性。
+#   -modernize-concat-nested-namespaces  合并嵌套命名空间需要 C++17 的 a::b 语法。
+#   -modernize-use-nodiscard             [[nodiscard]] 是 C++17 特性。
+#   -modernize-unary-static-assert       单参数 static_assert 是 C++17 才引入的。
+#
+# 从 readability-* 中移除的噪音项：
+#   -readability-magic-numbers           魔法数字检测在业务代码中噪音过大。
+#   -readability-identifier-length       对 i、it、pos 这类惯用短名过于苛刻。
+# ------------------------------------------------------------------
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  performance-*,
+  misc-*,
+  modernize-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -modernize-concat-nested-namespaces,
+  -modernize-use-nodiscard,
+  -modernize-unary-static-assert,
+  -readability-magic-numbers,
+  -readability-identifier-length
+
+# ------------------------------------------------------------------
+# CheckOptions：对具体检查做微调（这里是 mapping，注释可以正常使用）。
+# ------------------------------------------------------------------
+CheckOptions:
+  # 只有当类型名长度 ≥ 此值时才建议改用 auto。
+  # 默认 5，对 int、char 等短类型也会提示；调到 7 可减少噪音。
+  modernize-use-auto.MinTypeNameLength: 7
+
+# 自动修复时使用的格式化风格；'none' 表示不做额外格式化，改动最小。
+FormatStyle: 'none'
+
+# 将警告升级为错误的检查列表；留空表示全部只作为警告，不阻断构建。
+WarningsAsErrors: ''

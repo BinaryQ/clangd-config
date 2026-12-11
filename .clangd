@@ -1,0 +1,3 @@
+Documentation:
+  # 让 clangd 解析 Doxygen 注释，自动转成 Markdown
+  CommentFormat: Doxygen
